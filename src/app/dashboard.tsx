@@ -1,51 +1,76 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DashboardHeader } from '../components/DashboardHeader';
 import { ErrorMessage } from '../components/ErrorMessage';
-import { UserProfile } from '../components/UserProfile';
-import { colors, radius, spacing } from '../constants/theme';
+import {
+  AttendanceSection,
+  LeaveSection,
+  SettingsSection,
+  TasksSection,
+} from '../components/portal/DemoSections';
+import type { SectionKey } from '../components/portal/navigation';
+import { OverviewSection } from '../components/portal/OverviewSection';
+import { PortalNav } from '../components/portal/PortalNav';
+import { ProfileSection } from '../components/portal/ProfileSection';
+import { colors, spacing } from '../constants/theme';
+import { useAccountInfo } from '../hooks/useAccountInfo';
 import { useAuth } from '../hooks/useAuth';
+
+const WIDE_BREAKPOINT = 900;
 
 export default function Dashboard() {
   const { user, signOut, busy, error } = useAuth();
+  const account = useAccountInfo();
+  const { width } = useWindowDimensions();
+  const [section, setSection] = useState<SectionKey>('overview');
 
   // The route guard already prevents this, but never render protected data without a user.
   if (!user) return null;
 
-  const firstName = user.name.split(/\s+/)[0];
+  const wide = width >= WIDE_BREAKPOINT;
+
+  const content = (
+    <ScrollView style={styles.main} contentContainerStyle={styles.mainContent}>
+      <ErrorMessage message={error} />
+      {section === 'overview' && (
+        <OverviewSection user={user} account={account} onNavigate={setSection} />
+      )}
+      {section === 'profile' && <ProfileSection user={user} account={account} />}
+      {section === 'attendance' && <AttendanceSection />}
+      {section === 'tasks' && <TasksSection />}
+      {section === 'leave' && <LeaveSection />}
+      {section === 'settings' && <SettingsSection user={user} />}
+    </ScrollView>
+  );
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <DashboardHeader onLogout={signOut} loggingOut={busy} />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.welcome} accessibilityRole="header">
-            Welcome, {firstName}
-          </Text>
-          <Text style={styles.subtitle}>
-            You are signed in with your official HB+ account.
-          </Text>
-          <ErrorMessage message={error} />
-          <UserProfile user={user} />
+      {wide ? (
+        <View style={styles.shell}>
+          <PortalNav active={section} onSelect={setSection} layout="sidebar" />
+          {content}
         </View>
-      </ScrollView>
+      ) : (
+        <>
+          <PortalNav active={section} onSelect={setSection} layout="tabs" />
+          {content}
+        </>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { flexGrow: 1, alignItems: 'center', padding: spacing.md, paddingTop: spacing.xl },
-  card: {
+  shell: {
+    flex: 1,
+    flexDirection: 'row',
     width: '100%',
-    maxWidth: 720,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
+    maxWidth: 1280,
+    alignSelf: 'center',
   },
-  welcome: { fontSize: 26, fontWeight: '700', color: colors.navy },
-  subtitle: { fontSize: 15, lineHeight: 22, color: colors.textMuted },
+  main: { flex: 1 },
+  mainContent: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
 });

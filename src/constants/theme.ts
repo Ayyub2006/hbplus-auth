@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 export const colors = {
   navy: '#0B2545',
   navyLight: '#13315C',
@@ -13,7 +14,20 @@ export const colors = {
     success: '#166534',
   successBg: '#F0FDF4',
   successBorder: '#BBF7D0',
+    navySoft: '#E8EEF7',
 } as const;
 
 export const radius = { sm: 8, md: 12 } as const;
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
+/** Subtle card shadow: iOS shadow props, Android elevation, CSS box-shadow on web. */
+export const shadow = Platform.select({
+  ios: {
+    shadowColor: '#0B2545',
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  android: { elevation: 2 },
+  web: { boxShadow: '0 1px 3px rgba(11, 37, 69, 0.08)' },
+  default: {},
+}) as object;
