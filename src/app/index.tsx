@@ -1,17 +1,10 @@
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { APP_CONFIG } from '../constants/config';
 
+import { Redirect } from 'expo-router';
+
 export default function Index() {
-  return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.title}>{APP_CONFIG.appName} Auth</Text>
-        <Text style={styles.body}>Phase 1 setup complete.</Text>
-        <Text style={styles.meta}>Running on: {Platform.OS}</Text>
-        <Text style={styles.meta}>Authorized domain: {APP_CONFIG.authorizedDomain}</Text>
-      </View>
-    </View>
-  );
+  return <Redirect href="/login" />;
 }
 
 const styles = StyleSheet.create({
