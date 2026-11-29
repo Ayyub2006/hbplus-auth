@@ -6,6 +6,8 @@ import { Avatar } from '../Avatar';
 import { Card, SectionTitle } from './Card';
 import { computeProfileCompletion } from './OverviewSection';
 
+
+
 function Row({ label, value, good }: { label: string; value: string; good?: boolean }) {
   return (
     <View style={styles.row}>

@@ -3,6 +3,8 @@ import { colors, radius, spacing } from '../../constants/theme';
 import type { AppUser } from '../../types/auth';
 import { Card, SectionTitle } from './Card';
 import { DEMO_NOTICE, demoAttendance, demoLeave, demoTasks } from './demoData';
+import { EmptyState } from './EmptyState';
+
 
 function Notice() {
   return <Text style={styles.notice}>{DEMO_NOTICE} Backend integration is not implemented.</Text>;
@@ -67,22 +69,7 @@ export function LeaveSection() {
   );
 }
 
-export function SettingsSection({ user }: { user: AppUser }) {
-  return (
-    <View style={styles.stack}>
-      <SectionTitle title="Settings" subtitle="Account and preferences." />
-      <Card title="Account">
-        <Text style={styles.muted}>Signed in as {user.email}</Text>
-        <Text style={styles.muted}>Use the Logout button in the header to end your session.</Text>
-      </Card>
-      <Card title="Preferences">
-        <Text style={styles.muted}>
-          Notification and display preferences are not implemented yet. This is a placeholder.
-        </Text>
-      </Card>
-    </View>
-  );
-}
+<EmptyState icon="options-outline" title="No preferences yet" message="Notification and display preferences are not implemented. This is a placeholder." />
 
 const styles = StyleSheet.create({
   stack: { gap: spacing.md },

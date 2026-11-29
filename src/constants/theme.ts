@@ -31,3 +31,13 @@ export const shadow = Platform.select({
   web: { boxShadow: '0 1px 3px rgba(11, 37, 69, 0.08)' },
   default: {},
 }) as object;
+
+/** Smooth hover/focus transitions on web. No-op on native. */
+export const webTransition = Platform.select({
+  web: {
+    transitionProperty: 'background-color, border-color, box-shadow, transform',
+    transitionDuration: '150ms',
+    transitionTimingFunction: 'ease-out',
+  },
+  default: {},
+}) as object;

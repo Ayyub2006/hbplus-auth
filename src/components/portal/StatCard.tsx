@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, shadow, spacing } from '../../constants/theme';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius, shadow, spacing, webTransition } from '../../constants/theme';
 import { DemoBadge } from './Card';
 
 interface Props {
@@ -10,11 +11,25 @@ interface Props {
   icon: keyof typeof Ionicons.glyphMap;
   demo?: boolean;
   progress?: number; // 0..1
+  onPress?: () => void;
 }
 
-export function StatCard({ label, value, hint, icon, demo = false, progress }: Props) {
+export function StatCard({ label, value, hint, icon, demo = false, progress, onPress }: Props) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+
   return (
-    <View style={styles.card}>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${label}: ${value}`}
+      style={[styles.card, webTransition, hovered && onPress && styles.hover, focused && styles.focus]}
+    >
       <View style={styles.top}>
         <View style={styles.iconWrap}>
           <Ionicons name={icon} size={20} color={colors.navy} />
@@ -29,7 +44,7 @@ export function StatCard({ label, value, hint, icon, demo = false, progress }: P
         </View>
       )}
       <Text style={styles.hint}>{hint}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -45,6 +60,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     ...shadow,
   },
+  hover: { borderColor: colors.navy },
+  focus: { borderColor: colors.focus, borderWidth: 2 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   iconWrap: {
     width: 36,

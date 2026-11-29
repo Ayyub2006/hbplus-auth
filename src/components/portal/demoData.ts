@@ -27,7 +27,7 @@ export const demoLeave = [
 ];
 
 export const demoActivity = [
-  'Task "Complete security awareness module" marked as done',
-  'Attendance marked for Thursday',
-  'Weekly report reminder received',
+  { kind: 'Profile update', text: 'Profile photo synced from Google account' },
+  { kind: 'Notification', text: 'Weekly report reminder' },
+  { kind: 'Notification', text: 'Security awareness module completed' },
 ];
