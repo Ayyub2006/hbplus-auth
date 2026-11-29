@@ -8,12 +8,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { APP_CONFIG } from '../constants/config';
-import { auth } from '../services/firebase';
+import { APP_CONFIG, DEV_EXTRA_DOMAIN } from '../constants/config';
 import { signInWithGoogle, signOutUser } from '../services/authService';
+import { auth } from '../services/firebase';
 import { syncUserProfile } from '../services/userService';
 import type { AppUser, AuthContextValue, AuthStatus } from '../types/auth';
-import { checkUserAccess } from '../utils/domainValidator';
+import { checkUserAccess, isAuthorizedDomain } from '../utils/domainValidator';
 import { mapAuthError, SESSION_EXPIRED_MESSAGE } from '../utils/errorHandler';
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -35,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       const id = ++validationId.current;
 
+      // ---- No Firebase session ----
       if (!fbUser) {
         if (wasAuthorized.current && !userInitiatedSignOut.current) {
           setError(SESSION_EXPIRED_MESSAGE);
@@ -47,14 +48,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      // ---- Domain + verified-email gate ----
       setValidating(true);
-      const access = checkUserAccess({
+      const identity = {
         email: fbUser.email,
         emailVerified: fbUser.emailVerified,
-      });
+      };
+      let access = checkUserAccess(identity);
+
+      // DEV ONLY: optional second domain for testing. '' in production.
+      if (
+        !access.authorized &&
+        access.reason === 'unauthorized_domain' &&
+        DEV_EXTRA_DOMAIN
+      ) {
+        access = checkUserAccess(identity, DEV_EXTRA_DOMAIN);
+      }
 
       if (!access.authorized) {
-        // Reject: no profile is created, session is destroyed, user stays on Login.
+        // Reject: no profile, session destroyed, user stays on Login.
         setUser(null);
         setStatus('unauthenticated');
         setError(APP_CONFIG.unauthorizedMessage);
@@ -74,11 +86,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         photoURL: fbUser.photoURL,
       };
 
-      try {
-        await syncUserProfile(appUser);
-      } catch (e) {
-        // Phase 5: best-effort. Rules are written in Phase 7, then this becomes required.
-        console.warn('Profile sync failed (expected until Firestore rules exist):', e);
+      // Real company users must have a Firestore profile. The dev-only extra
+      // domain skips this, because the rules correctly deny non-hbplus.fit users.
+      if (isAuthorizedDomain(access.email)) {
+        try {
+          await syncUserProfile(appUser);
+        } catch (e) {
+          if (__DEV__) console.warn('Profile sync failed:', e);
+          setUser(null);
+          setStatus('unauthenticated');
+          setError('We could not load your profile. Please try again.');
+          try {
+            await signOutUser();
+          } catch {
+            // cleanup failure is non-fatal here
+          }
+          setValidating(false);
+          return;
+        }
       }
 
       if (id !== validationId.current) return; // a newer auth event took over

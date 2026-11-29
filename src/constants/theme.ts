@@ -10,6 +10,9 @@ export const colors = {
   dangerBg: '#FEF2F2',
   dangerBorder: '#FECACA',
   focus: '#2563EB',
+    success: '#166534',
+  successBg: '#F0FDF4',
+  successBorder: '#BBF7D0',
 } as const;
 
 export const radius = { sm: 8, md: 12 } as const;

@@ -20,3 +20,8 @@ export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
 export const isFirebaseConfigured = Object.values(FIREBASE_CONFIG).every(
   (v) => typeof v === 'string' && v.length > 0,
 );
+
+/** DEV ONLY. Always '' in production builds, where __DEV__ is false. */
+export const DEV_EXTRA_DOMAIN = __DEV__
+  ? (process.env.EXPO_PUBLIC_DEV_EXTRA_DOMAIN ?? '').trim().toLowerCase()
+  : '';
