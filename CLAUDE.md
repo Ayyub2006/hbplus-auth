@@ -53,9 +53,9 @@ Deployment: Netlify, with Google OAuth verified on the deployed URL.
 
 ## Roadmap
 - [x] Phase 1: Project initialization (reported complete by owner)
-- [ ] Phase 2: Login UI and responsive design  <- current
-- [ ] Phase 3: Firebase and Google OAuth configuration
-- [ ] Phase 4: Domain validation
+- [x] Phase 2: Login UI and responsive design  <- current
+- [x] Phase 3: Firebase and Google OAuth configuration
+- [x] Phase 4: Domain validation
 - [ ] Phase 5: Authentication state management
 - [ ] Phase 6: Protected Dashboard and Logout
 - [ ] Phase 7: Security and Firestore Rules
