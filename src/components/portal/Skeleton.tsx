@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, type DimensionValue } from 'react-native';
 import { colors, radius } from '../../constants/theme';
 
@@ -9,13 +9,14 @@ export function Skeleton({
   height?: number;
   width?: DimensionValue;
 }) {
-  const opacity = useRef(new Animated.Value(0.5)).current;
+  const [opacity] = useState(() => new Animated.Value(0.5));
 
   useEffect(() => {
+    const native = Platform.OS !== 'web';
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
-        Animated.timing(opacity, { toValue: 0.5, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: native }),
+        Animated.timing(opacity, { toValue: 0.5, duration: 700, useNativeDriver: native }),
       ]),
     );
     loop.start();
