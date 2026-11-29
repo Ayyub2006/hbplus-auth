@@ -1,0 +1,139 @@
+import { onAuthStateChanged } from 'firebase/auth';
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { APP_CONFIG } from '../constants/config';
+import { auth } from '../services/firebase';
+import { signInWithGoogle, signOutUser } from '../services/authService';
+import { syncUserProfile } from '../services/userService';
+import type { AppUser, AuthContextValue, AuthStatus } from '../types/auth';
+import { checkUserAccess } from '../utils/domainValidator';
+import { mapAuthError, SESSION_EXPIRED_MESSAGE } from '../utils/errorHandler';
+
+export const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<AuthStatus>('initializing');
+  const [user, setUser] = useState<AppUser | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+  const [validating, setValidating] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const signInInFlight = useRef(false); // blocks repeated clicks
+  const userInitiatedSignOut = useRef(false);
+  const wasAuthorized = useRef(false);
+  const validationId = useRef(0); // ignores stale async results
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      const id = ++validationId.current;
+
+      if (!fbUser) {
+        if (wasAuthorized.current && !userInitiatedSignOut.current) {
+          setError(SESSION_EXPIRED_MESSAGE);
+        }
+        wasAuthorized.current = false;
+        userInitiatedSignOut.current = false;
+        setUser(null);
+        setStatus('unauthenticated');
+        setValidating(false);
+        return;
+      }
+
+      setValidating(true);
+      const access = checkUserAccess({
+        email: fbUser.email,
+        emailVerified: fbUser.emailVerified,
+      });
+
+      if (!access.authorized) {
+        // Reject: no profile is created, session is destroyed, user stays on Login.
+        setUser(null);
+        setStatus('unauthenticated');
+        setError(APP_CONFIG.unauthorizedMessage);
+        try {
+          await signOutUser();
+        } catch (e) {
+          setError(mapAuthError(e));
+        }
+        setValidating(false);
+        return;
+      }
+
+      const appUser: AppUser = {
+        uid: fbUser.uid,
+        name: fbUser.displayName?.trim() || access.email,
+        email: access.email,
+        photoURL: fbUser.photoURL,
+      };
+
+      try {
+        await syncUserProfile(appUser);
+      } catch (e) {
+        // Phase 5: best-effort. Rules are written in Phase 7, then this becomes required.
+        console.warn('Profile sync failed (expected until Firestore rules exist):', e);
+      }
+
+      if (id !== validationId.current) return; // a newer auth event took over
+      wasAuthorized.current = true;
+      setUser(appUser);
+      setError(null);
+      setStatus('authorized');
+      setValidating(false);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  const signIn = useCallback(async () => {
+    if (signInInFlight.current) return;
+    signInInFlight.current = true;
+    setSigningIn(true);
+    setError(null);
+    try {
+      await signInWithGoogle();
+      // Validation happens in onAuthStateChanged, never here.
+    } catch (e) {
+      setError(mapAuthError(e));
+    } finally {
+      signInInFlight.current = false;
+      setSigningIn(false);
+    }
+  }, []);
+
+  const signOut = useCallback(async () => {
+    userInitiatedSignOut.current = true;
+    setLoggingOut(true);
+    try {
+      await signOutUser();
+    } catch (e) {
+      setError(mapAuthError(e));
+    } finally {
+      setLoggingOut(false);
+    }
+  }, []);
+
+  const clearError = useCallback(() => setError(null), []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      status,
+      user,
+      error,
+      busy: signingIn || validating || loggingOut,
+      signIn,
+      signOut,
+      clearError,
+    }),
+    [status, user, error, signingIn, validating, loggingOut, signIn, signOut, clearError],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}

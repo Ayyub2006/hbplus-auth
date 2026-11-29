@@ -1,21 +1,13 @@
-import { useLocalSearchParams } from 'expo-router';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BrandMark } from '../components/BrandMark';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { GoogleLoginButton } from '../components/GoogleLoginButton';
 import { APP_CONFIG } from '../constants/config';
 import { colors, radius, spacing } from '../constants/theme';
+import { useAuth } from '../hooks/useAuth';
 
 export default function LoginScreen() {
-  // DEV-ONLY visual preview: /login?preview=loading or /login?preview=error
-  // This does NOT authenticate anyone. Removed in Phase 5.
-  const { preview } = useLocalSearchParams<{ preview?: string }>();
-  const isLoading = __DEV__ && preview === 'loading';
-  const error =
-    __DEV__ && preview === 'error' ? APP_CONFIG.unauthorizedMessage : null;
-
-  // Wired to Google sign-in in Phase 5 (Firebase arrives in Phase 3).
-  const handleGooglePress = () => {};
+  const { signIn, busy, error } = useAuth();
 
   return (
     <ScrollView
@@ -33,7 +25,7 @@ export default function LoginScreen() {
         </Text>
 
         <ErrorMessage message={error} />
-        <GoogleLoginButton onPress={handleGooglePress} loading={isLoading} />
+        <GoogleLoginButton onPress={signIn} loading={busy} />
 
         <Text style={styles.hint}>
           Access is limited to @{APP_CONFIG.authorizedDomain} accounts.
@@ -48,42 +40,53 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   content: {
+    minHeight: '100%',
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.md,
-    gap: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xl,
   },
   card: {
     width: '100%',
     maxWidth: 420,
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.xl,
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.xl,
-    gap: spacing.md,
-    alignItems: 'stretch',
-    ...Platform.select({
-      android: { elevation: 2 },
-      ios: {
-        shadowColor: '#000',
-        shadowOpacity: 0.06,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 2 },
-      },
-      default: {},
-    }),
+    borderRadius: radius.md,
   },
   title: {
-    fontSize: 26,
+    fontSize: 24,
+    lineHeight: 32,
     fontWeight: '700',
     color: colors.navy,
-    marginTop: spacing.sm,
+    textAlign: 'center',
   },
-  subtitle: { fontSize: 15, lineHeight: 22, color: colors.textMuted },
-  hint: { fontSize: 13, color: colors.textMuted, textAlign: 'center' },
-  footer: { fontSize: 12, color: colors.textMuted, textAlign: 'center' },
+  subtitle: {
+    maxWidth: 340,
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
+  hint: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
+  footer: {
+    marginTop: spacing.lg,
+    fontSize: 12,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
 });
