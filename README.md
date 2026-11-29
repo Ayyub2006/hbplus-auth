@@ -2,7 +2,7 @@
 
 Cross-platform React Native (Expo) app with Google sign-in restricted to authorized accounts. Built for the HB+ IT Internship technical assessment.
 
-**Live URL:** `<add after Phase 10>`
+**Live URL:** https://hbplus-auth-bmxj.netlify.app/
 
 ## 1. Problem statement
 
